@@ -149,7 +149,7 @@ We optimize the model end-to-end using autoregressive cross-entropy:
 ```math
 \mathcal{L} =
 - \sum_{t=1}^T
-\log P(y_t | y_{<t}, S_{new}, \mathbf{z})
+\log P(y_t | y_{\lt t}, S_{new}, \mathbf{z})
 ```
 
 Trainable components:
