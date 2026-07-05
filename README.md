@@ -19,27 +19,27 @@ Our framework consists of the following main components:
 Text simplification is fundamentally a **structural transformation**, rather than purely semantic paraphrasing.  
 To capture user-specific rewriting patterns, we retrieve historical examples that reflect individual editing behavior.
 
-For each input sentence \( S_{new} \), we construct a context set \( C \) by retrieving the top-\(k\) (k=3) examples from the user's edit history \( \mathcal{H}_U \).
+For each input sentence $S_{new}$, we construct a context set $C$ by retrieving the top-$k$ (k=3) examples from the user's edit history $\mathcal{H}_U$.
 
 We define a hybrid similarity metric:
 
-\[
+$$
 \mathcal{R}(S_i, S_{new}) =
 \lambda \cdot \cos(\mathbf{v}_{sem}^i, \mathbf{v}_{sem}^{new})
 + (1-\lambda) \cdot \cos(\mathbf{v}_{syn}^i, \mathbf{v}_{syn}^{new})
-\]
+$$
 
 where:
-- \( \mathbf{v}_{sem} \): semantic embedding
-- \( \mathbf{v}_{syn} = [L, F, S] \):
+- $\mathbf{v}_{sem}$: semantic embedding
+- $\mathbf{v}_{syn} = [L, F, S]$:
   - sentence length (L)
   - readability (F, FKGL)
   - sentence split count (S)
 
 We set:
-\[
+$$
 \lambda = 0.3
-\]
+$$
 
 which biases retrieval toward **syntactic similarity**, ensuring alignment with user-specific simplification intensity.
 
@@ -47,32 +47,32 @@ which biases retrieval toward **syntactic similarity**, ensuring alignment with 
 
 ### Style Encoder
 
-The retrieved context \( C \) is encoded into a latent style representation.
+The retrieved context $C$ is encoded into a latent style representation.
 
 We use a **ModernBERT encoder with attention pooling**:
 
 1. Token representations:
-\[
+$$
 \mathbf{H} = [\mathbf{h}_1, ..., \mathbf{h}_L]
-\]
+$$
 
 2. Attention scores:
-\[
+$$
 u_j = \mathbf{w}_a^\top \mathbf{h}_j, \quad
 a_j = \frac{\exp(u_j)}{\sum_k \exp(u_k)}
-\]
+$$
 
 3. Aggregation:
-\[
+$$
 \bar{\mathbf{h}} = \sum_j a_j \mathbf{h}_j
-\]
+$$
 
 4. Projection:
-\[
+$$
 \mathbf{z} = \text{LayerNorm}(\text{MLP}(\bar{\mathbf{h}}))
-\]
+$$
 
-The resulting style vector \( \mathbf{z} \) captures high-level user-specific editing behavior.
+The resulting style vector $\mathbf{z}$ captures high-level user-specific editing behavior.
 
 ---
 
@@ -80,16 +80,16 @@ The resulting style vector \( \mathbf{z} \) captures high-level user-specific ed
 
 We introduce a Hypernetwork to dynamically generate modulation factors from the style embedding:
 
-\[
+$$
 [\mathbf{u}_A; \mathbf{u}_B] = H_\Theta(\mathbf{z})
-\]
+$$
 
-\[
+$$
 \mathbf{m}_k = \tanh(\mathbf{u}_k) + 1 \quad (k \in \{A, B\})
-\]
+$$
 
 Key properties:
-- Range: \( (0, 2) \)
+- Range: $(0, 2)$
 - Centered at 1 for stable initialization
 - Prevents training instability
 
@@ -100,27 +100,27 @@ Key properties:
 Instead of modifying input prompts, we directly adapt model weights.
 
 Given:
-- Base weight: \( W_0 \)
-- LoRA matrices: \( A, B \)
+- Base weight: $W_0$
+- LoRA matrices: $A, B$
 
 We compute:
 
-\[
+$$
 W_{final} = W_0 + \frac{\alpha}{r}
 \left(
 B \cdot \text{diag}(\mathbf{m}_B) \cdot
 \text{diag}(\mathbf{m}_A) \cdot A^\top
 \right)
-\]
+$$
 
 Output:
-\[
+$$
 \mathbf{y} = W_{final} \mathbf{x}
-\]
+$$
 
 Interpretation:
-- \( \text{diag}(m_A) \): selects stylistic features
-- \( \text{diag}(m_B) \): scales output generation
+- $\text{diag}(m_A)$: selects stylistic features
+- $\text{diag}(m_B)$: scales output generation
 - Enables fine-grained personalization
 
 ---
@@ -140,19 +140,18 @@ This preserves linguistic structure while enabling personalization.
 
 We optimize the model end-to-end using autoregressive cross-entropy:
 
-\[
+$$
 \mathcal{L} =
 - \sum_{t=1}^T
 \log P(y_t | y_{<t}, S_{new}, \mathbf{z})
-\]
+$$
 
 Trainable components:
-- Style Encoder \( \Phi \)
-- Hypernetwork \( \Theta \)
-- LoRA matrices \( \Psi \)
+- Style Encoder $\Phi$
+- Hypernetwork $\Theta$
+- LoRA matrices $\Psi$
 
 ---
-
 
 ## Environment and Requirements
 
@@ -227,9 +226,9 @@ python train/train_personalsimp.py
 
 At inference time, our framework performs personalized simplification through dynamic weight modulation:
 
-1. Retrieve stylistic context \( C \) from user history
-2. Encode context into latent style representation \( \mathbf{z} \)
-3. Generate modulation factors \( (m_A, m_B) \) via the hypernetwork
+1. Retrieve stylistic context $C$ from user history
+2. Encode context into latent style representation $\mathbf{z}$
+3. Generate modulation factors $(m_A, m_B)$ via the hypernetwork
 4. Inject modulation into LoRA weights
 5. Generate simplified output autoregressively
 
