@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environment
+.venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Model weights (download separately)
+models/
+checkpoints/
+
+# Inference outputs
+outputs/
+
+# Paper PDF (blind review)
+Formatting_Instructions_For_NeurIPS_2026*.pdf
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Large data file (exceeds GitHub 100MB limit, host separately)
+data/personalized_simplification_dataset.json
