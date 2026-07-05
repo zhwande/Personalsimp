@@ -14,20 +14,20 @@ Unlike traditional approaches, this method performs **in-weight personalization*
 
 Our framework consists of the following main components:
 
-###  Style Retrieval
+### Style Retrieval
 
-Text simplification is fundamentally a **structural transformation**, rather than purely semantic paraphrasing.  
+Text simplification is fundamentally a **structural transformation**, rather than purely semantic paraphrasing.
 To capture user-specific rewriting patterns, we retrieve historical examples that reflect individual editing behavior.
 
 For each input sentence $S_{new}$, we construct a context set $C$ by retrieving the top-$k$ (k=3) examples from the user's edit history $\mathcal{H}_U$.
 
 We define a hybrid similarity metric:
 
-$$
+```math
 \mathcal{R}(S_i, S_{new}) =
 \lambda \cdot \cos(\mathbf{v}_{sem}^i, \mathbf{v}_{sem}^{new})
 + (1-\lambda) \cdot \cos(\mathbf{v}_{syn}^i, \mathbf{v}_{syn}^{new})
-$$
+```
 
 where:
 - $\mathbf{v}_{sem}$: semantic embedding
@@ -37,9 +37,10 @@ where:
   - sentence split count (S)
 
 We set:
-$$
+
+```math
 \lambda = 0.3
-$$
+```
 
 which biases retrieval toward **syntactic similarity**, ensuring alignment with user-specific simplification intensity.
 
@@ -52,25 +53,29 @@ The retrieved context $C$ is encoded into a latent style representation.
 We use a **ModernBERT encoder with attention pooling**:
 
 1. Token representations:
-$$
+
+```math
 \mathbf{H} = [\mathbf{h}_1, ..., \mathbf{h}_L]
-$$
+```
 
 2. Attention scores:
-$$
+
+```math
 u_j = \mathbf{w}_a^\top \mathbf{h}_j, \quad
 a_j = \frac{\exp(u_j)}{\sum_k \exp(u_k)}
-$$
+```
 
 3. Aggregation:
-$$
+
+```math
 \bar{\mathbf{h}} = \sum_j a_j \mathbf{h}_j
-$$
+```
 
 4. Projection:
-$$
+
+```math
 \mathbf{z} = \text{LayerNorm}(\text{MLP}(\bar{\mathbf{h}}))
-$$
+```
 
 The resulting style vector $\mathbf{z}$ captures high-level user-specific editing behavior.
 
@@ -80,13 +85,13 @@ The resulting style vector $\mathbf{z}$ captures high-level user-specific editin
 
 We introduce a Hypernetwork to dynamically generate modulation factors from the style embedding:
 
-$$
+```math
 [\mathbf{u}_A; \mathbf{u}_B] = H_\Theta(\mathbf{z})
-$$
+```
 
-$$
+```math
 \mathbf{m}_k = \tanh(\mathbf{u}_k) + 1 \quad (k \in \{A, B\})
-$$
+```
 
 Key properties:
 - Range: $(0, 2)$
@@ -105,18 +110,19 @@ Given:
 
 We compute:
 
-$$
+```math
 W_{final} = W_0 + \frac{\alpha}{r}
 \left(
 B \cdot \text{diag}(\mathbf{m}_B) \cdot
 \text{diag}(\mathbf{m}_A) \cdot A^\top
 \right)
-$$
+```
 
 Output:
-$$
+
+```math
 \mathbf{y} = W_{final} \mathbf{x}
-$$
+```
 
 Interpretation:
 - $\text{diag}(m_A)$: selects stylistic features
@@ -140,11 +146,11 @@ This preserves linguistic structure while enabling personalization.
 
 We optimize the model end-to-end using autoregressive cross-entropy:
 
-$$
+```math
 \mathcal{L} =
 - \sum_{t=1}^T
 \log P(y_t | y_{<t}, S_{new}, \mathbf{z})
-$$
+```
 
 Trainable components:
 - Style Encoder $\Phi$
@@ -166,6 +172,7 @@ pip install -r requirements.txt
 ```
 
 ---
+
 ## Dataset
 
 We provide the datasets used for training the hypernetwork-based personalization model.
@@ -175,6 +182,7 @@ The datasets are located in:
 ```bash
 Personalsimp/data/
 ```
+
 Available subsets include:
 1. 100users/ — dataset with 100 users
 2. 200users/ — dataset with 200 users
@@ -185,12 +193,12 @@ These datasets are used to construct retrieval contexts and train the PersonalSi
 Main Dataset
 
 The main dataset is located at:
+
 ```bash
 Personalsimp/data/personalized_simplification_dataset.json
 ```
+
 This dataset was collected from Wikipedia editing history and is designed for personalized text simplification.
-
-
 
 ## Training
 
@@ -199,28 +207,27 @@ All training-related scripts are located in:
 ```bash
 Personalsimp/train
 ```
+
 The training pipeline consists of three main steps:
-###
-Scripts Overview
 
-1. retrieve.py  
-Builds user-specific retrieval contexts.
-For each training instance, it retrieves relevant examples from the same user's history to form the context C.
+### Scripts Overview
 
-2. vectorize_data.py
-Preprocesses and tokenizes the data.
-It converts the source text, retrieved context, and target text into model-ready inputs.
+1. **retrieve.py**  
+   Builds user-specific retrieval contexts. For each training instance, it retrieves relevant examples from the same user's history to form the context C.
 
-3. train_personalsimp.py
-Trains the PersonalSimp model.
-It optimizes the style encoder, hypernetwork, and LoRA modules using the prepared data.
+2. **vectorize_data.py**  
+   Preprocesses and tokenizes the data. It converts the source text, retrieved context, and target text into model-ready inputs.
+
+3. **train_personalsimp.py**  
+   Trains the PersonalSimp model. It optimizes the style encoder, hypernetwork, and LoRA modules using the prepared data.
 
 Example Usage
+
 ```bash
 python train/retrieve.py
 python train/vectorize_data.py
 python train/train_personalsimp.py
-````
+```
 
 ## Inference
 
@@ -241,7 +248,9 @@ All inference scripts are located in:
 ```bash
 Personalsimp/inference
 ```
+
 Example Usage
+
 ```bash
 python inference/Zero_shot.py
 python inference/Few_shot.py
@@ -251,6 +260,7 @@ python inference/LoRA.py
 python inference/Profileguied.py
 python inference/Personalsimp.py
 ```
+
 Key advantages:
 
 - **O(1) parameter scalability**
@@ -265,9 +275,11 @@ The evaluation script is located at:
 ```bash
 Personalsimp/PCS/evaluation.py
 ```
+
 This script provides a unified evaluation pipeline for both standard metrics and personalization-specific metrics.
 
 ### Metrics
+
 The evaluation includes:
 
 1. PCS (Personalization Consistency Score)
@@ -282,6 +294,7 @@ Example Usage
 ```bash
 python Personalsimp/PCS/evaluation.py
 ```
+
 ## Results
 
 We evaluate PersonalSimp against **seven standard baselines** across multiple user scales. ↑ indicates higher is better; ↓ indicates lower is better. **Best** results are in bold.
